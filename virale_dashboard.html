@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Virale — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* ── Reset & Variables ─────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0a0a0f;
+    --surface:  #111118;
+    --card:     #16161f;
+    --border:   #23232f;
+    --accent:   #ff4d6d;
+    --accent2:  #ff8c42;
+    --green:    #00e5a0;
+    --blue:     #3d9bff;
+    --text:     #e8e8f0;
+    --muted:    #6b6b82;
+    --font:     'Syne', sans-serif;
+    --mono:     'DM Mono', monospace;
+    --radius:   10px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* ── Sidebar ────────────────────────────────────────────── */
+  .sidebar {
+    width: 220px;
+    min-height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 10;
+  }
+
+  .logo {
+    padding: 0 24px 28px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .logo-text {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-text-fill-color: transparent;
+  }
+  .logo-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+
+  .nav-section { padding: 8px 0; }
+  .nav-label { font-size: 10px; font-family: var(--mono); color: var(--muted); padding: 6px 24px; letter-spacing: 1px; text-transform: uppercase; }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 24px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    transition: all 0.15s;
+    border-left: 3px solid transparent;
+    user-select: none;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .nav-item.active { color: var(--text); border-left-color: var(--accent); background: rgba(255,77,109,0.06); }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+  /* ── Main ───────────────────────────────────────────────── */
+  .main {
+    margin-left: 220px;
+    flex: 1;
+    padding: 32px 36px;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+
+  /* ── Top Bar ────────────────────────────────────────────── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+  }
+  .topbar-title { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  .topbar-title span { color: var(--accent); }
+
+  .api-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 7px 14px;
+  }
+  .api-input-wrap label { font-size: 11px; color: var(--muted); font-family: var(--mono); white-space: nowrap; }
+  .api-input-wrap input {
+    background: none; border: none; outline: none;
+    color: var(--text); font-family: var(--mono); font-size: 12px;
+    width: 280px;
+  }
+  .api-input-wrap input::placeholder { color: var(--muted); }
+
+  /* ── Section ────────────────────────────────────────────── */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ── Stats row ──────────────────────────────────────────── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.3s ease both;
+  }
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+  .stat-label { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+
+  /* ── Panel ──────────────────────────────────────────────── */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 22px;
+    overflow: hidden;
+    animation: fadeUp 0.35s ease both;
+  }
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-title { font-size: 13px; font-weight: 700; letter-spacing: 0.2px; }
+  .panel-body { padding: 22px; }
+
+  /* ── Form ───────────────────────────────────────────────── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .field input, .field select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field select option { background: var(--surface); }
+
+  /* ── Buttons ────────────────────────────────────────────── */
+  .btn {
+    padding: 9px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+  .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+  .btn-danger { background: rgba(255,77,109,0.12); color: var(--accent); border: 1px solid rgba(255,77,109,0.25); }
+  .btn-danger:hover { background: rgba(255,77,109,0.22); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+  /* ── Table ──────────────────────────────────────────────── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--muted);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(35,35,47,0.6);
+    color: var(--text);
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* ── Badges ─────────────────────────────────────────────── */
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--mono);
+  }
+  .badge-active   { background: rgba(0,229,160,0.12); color: var(--green); }
+  .badge-draft    { background: rgba(61,155,255,0.12); color: var(--blue); }
+  .badge-paused   { background: rgba(255,140,66,0.12); color: var(--accent2); }
+  .badge-completed{ background: rgba(107,107,130,0.2); color: var(--muted); }
+  .badge-archived { background: rgba(107,107,130,0.1); color: var(--muted); }
+
+  /* ── Toast ──────────────────────────────────────────────── */
+  #toast {
+    position: fixed;
+    bottom: 28px; right: 28px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    z-index: 999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.25s cubic-bezier(.34,1.56,.64,1);
+    display: flex; align-items: center; gap: 10px;
+    max-width: 340px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-color: rgba(0,229,160,0.4); }
+  #toast.error   { border-color: rgba(255,77,109,0.4); }
+
+  /* ── Empty state ────────────────────────────────────────── */
+  .empty {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+
+  /* ── Loading spinner ────────────────────────────────────── */
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.15);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    vertical-align: middle;
+  }
+
+  /* ── Animations ─────────────────────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────── -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-text">Virale</div>
+    <div class="logo-sub">DynamoDB Console</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Tables</div>
+    <div class="nav-item active" data-section="users">
+      <span class="nav-icon">👤</span> Users
+    </div>
+    <div class="nav-item" data-section="campaigns">
+      <span class="nav-icon">📣</span> Campaigns
+    </div>
+    <div class="nav-item" data-section="trends">
+      <span class="nav-icon">📈</span> Trends
+    </div>
+    <div class="nav-item" data-section="influencers">
+      <span class="nav-icon">🌟</span> Influencers
+    </div>
+    <div class="nav-item" data-section="analytics">
+      <span class="nav-icon">📊</span> Analytics
+    </div>
+  </div>
+</nav>
+
+<!-- ── Main ─────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-title">Virale <span>Console</span></div>
+    <div class="api-input-wrap">
+      <label>API BASE URL</label>
+      <input id="apiBase" type="text" placeholder="https://xxxxxx.execute-api.ap-south-1.amazonaws.com/prod" />
+    </div>
+  </div>
+
+  <!-- ─── USERS ──────────────────────────────────────────── -->
+  <div class="section active" id="section-users">
+    <div class="stats-row" id="users-stats"></div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">➕ Add User</span>
+      </div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="field"><label>Full Name</label><input id="u-name" placeholder="Priya Sharma" /></div>
+          <div class="field"><label>Email *</label><input id="u-email" type="email" placeholder="priya@example.com" /></div>
+          <div class="field"><label>Company</label><input id="u-company" placeholder="Sharma Ventures" /></div>
+          <div class="field"><label>Market</label>
+            <select id="u-market">
+              <option>IN</option><option>US</option><option>UK</option>
+              <option>SG</option><option>AE</option><option>AU</option>
+            </select>
+          </div>
+          <div class="field"><label>Plan</label>
+            <select id="u-plan">
+              <option>free</option><option>starter</option><option>pro</option><option>enterprise</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="createUser()">＋ Create User</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">👤 Users</span>
+        <button class="btn btn-ghost" onclick="loadUsers()">⟳ Refresh</button>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <div class="table-wrap">
+          <table id="users-table">
+            <thead><tr>
+              <th>Name</th><th>Email</th><th>Company</th>
+              <th>Market</th><th>Plan</th><th>Created</th><th></th>
+            </tr></thead>
+            <tbody id="users-tbody"><tr><td colspan="7" class="empty">Click Refresh to load</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── CAMPAIGNS ──────────────────────────────────────── -->
+  <div class="section" id="section-campaigns">
+    <div class="stats-row" id="campaigns-stats"></div>
+
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">➕ Add Campaign</span></div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="field"><label>User ID *</label><input id="c-userid" placeholder="uuid of user" /></div>
+          <div class="field"><label>Campaign Name</label><input id="c-name" placeholder="Summer Awareness 2025" /></div>
+          <div class="field"><label>Goal</label>
+            <select id="c-goal">
+              <option>Brand Awareness</option><option>Lead Generation</option>
+              <option>Sales</option><option>Engagement</option><option>App Installs</option>
+            </select>
+          </div>
+          <div class="field"><label>Platform</label>
+            <select id="c-platform">
+              <option>Instagram</option><option>YouTube</option><option>TikTok</option>
+              <option>Twitter</option><option>LinkedIn</option>
+            </select>
+          </div>
+          <div class="field"><label>Budget (₹)</label><input id="c-budget" type="number" placeholder="5000" /></div>
+          <div class="field"><label>Content Type</label>
+            <select id="c-content">
+              <option>Reel</option><option>Story</option><option>Short</option>
+              <option>Tweet</option><option>Carousel</option>
+            </select>
+          </div>
+          <div class="field"><label>Start Date</label><input id="c-start" type="date" /></div>
+          <div class="field"><label>End Date</label><input id="c-end" type="date" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="createCampaign()">＋ Create Campaign</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">📣 Campaigns</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="filter-userid" placeholder="Filter by userId…" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;padding:7px 12px;outline:none;font-family:var(--mono);width:220px" />
+          <button class="btn btn-ghost" onclick="loadCampaigns()">⟳ Refresh</button>
+        </div>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Name</th><th>Platform</th><th>Goal</th><th>Status</th>
+              <th>Budget</th><th>Start</th><th>End</th><th></th>
+            </tr></thead>
+            <tbody id="campaigns-tbody"><tr><td colspan="8" class="empty">Click Refresh to load</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TRENDS ─────────────────────────────────────────── -->
+  <div class="section" id="section-trends">
+    <div class="stats-row" id="trends-stats"></div>
+
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">➕ Add Trend</span></div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="field"><label>Market *</label>
+            <select id="t-market">
+              <option>IN</option><option>US</option><option>UK</option><option>SG</option><option>AE</option>
+            </select>
+          </div>
+          <div class="field"><label>Trend Name</label><input id="t-name" placeholder="Brat Summer Aesthetic" /></div>
+          <div class="field"><label>Category</label>
+            <select id="t-category">
+              <option>Trending Audio</option><option>Viral Meme</option><option>Challenge</option>
+              <option>Educational</option><option>Product Drop</option><option>Seasonal</option>
+              <option>Influencer Collab</option>
+            </select>
+          </div>
+          <div class="field"><label>Platform</label>
+            <select id="t-platform">
+              <option>Instagram</option><option>YouTube</option><option>TikTok</option><option>Twitter</option>
+            </select>
+          </div>
+          <div class="field"><label>Alignment Score (0–100)</label><input id="t-score" type="number" min="0" max="100" placeholder="75" /></div>
+          <div class="field"><label>Reach</label><input id="t-reach" type="number" placeholder="500000" /></div>
+          <div class="field"><label>Engagement Rate (%)</label><input id="t-engagement" type="number" step="0.1" placeholder="4.5" /></div>
+          <div class="field"><label>Peak Date</label><input id="t-peakdate" type="date" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="createTrend()">＋ Add Trend</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">📈 Trends</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="filter-market" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;padding:7px 12px;outline:none;font-family:var(--font)">
+            <option value="">All Markets</option>
+            <option>IN</option><option>US</option><option>UK</option><option>SG</option><option>AE</option>
+          </select>
+          <button class="btn btn-ghost" onclick="loadTrends()">⟳ Refresh</button>
+        </div>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Name</th><th>Market</th><th>Category</th><th>Platform</th>
+              <th>Score</th><th>Reach</th><th>Engagement</th><th></th>
+            </tr></thead>
+            <tbody id="trends-tbody"><tr><td colspan="8" class="empty">Click Refresh to load</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── INFLUENCERS ────────────────────────────────────── -->
+  <div class="section" id="section-influencers">
+    <div class="stats-row" id="influencers-stats"></div>
+
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">➕ Add Influencer</span></div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="field"><label>Market *</label>
+            <select id="i-market">
+              <option>IN</option><option>US</option><option>UK</option><option>SG</option><option>AE</option>
+            </select>
+          </div>
+          <div class="field"><label>Handle</label><input id="i-handle" placeholder="@stylequeen_in" /></div>
+          <div class="field"><label>Full Name</label><input id="i-name" placeholder="Priya Sharma" /></div>
+          <div class="field"><label>Niche</label>
+            <select id="i-niche">
+              <option>Fashion</option><option>Beauty</option><option>Tech</option><option>Food</option>
+              <option>Travel</option><option>Fitness</option><option>Gaming</option><option>Finance</option>
+              <option>Comedy</option><option>Lifestyle</option><option>Education</option>
+            </select>
+          </div>
+          <div class="field"><label>Platform</label>
+            <select id="i-platform">
+              <option>Instagram</option><option>YouTube</option><option>TikTok</option><option>Twitter</option>
+            </select>
+          </div>
+          <div class="field"><label>Followers</label><input id="i-followers" type="number" placeholder="50000" /></div>
+          <div class="field"><label>Cost (₹)</label><input id="i-cost" type="number" placeholder="10000" /></div>
+          <div class="field"><label>Contact Email</label><input id="i-email" type="email" placeholder="collab@example.com" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="createInfluencer()">＋ Add Influencer</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">🌟 Influencers</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="filter-inf-market" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;padding:7px 12px;outline:none;font-family:var(--font)">
+            <option value="">All Markets</option>
+            <option>IN</option><option>US</option><option>UK</option><option>SG</option><option>AE</option>
+          </select>
+          <button class="btn btn-ghost" onclick="loadInfluencers()">⟳ Refresh</button>
+        </div>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Handle</th><th>Name</th><th>Market</th><th>Niche</th>
+              <th>Platform</th><th>Followers</th><th>Cost</th><th></th>
+            </tr></thead>
+            <tbody id="influencers-tbody"><tr><td colspan="8" class="empty">Click Refresh to load</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── ANALYTICS ──────────────────────────────────────── -->
+  <div class="section" id="section-analytics">
+    <div class="stats-row" id="analytics-stats"></div>
+
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">➕ Add Analytics Record</span></div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="field"><label>Campaign ID *</label><input id="a-campaign" placeholder="uuid" /></div>
+          <div class="field"><label>Date *</label><input id="a-date" type="date" /></div>
+          <div class="field"><label>Platform</label>
+            <select id="a-platform">
+              <option>Instagram</option><option>YouTube</option><option>TikTok</option><option>Twitter</option>
+            </select>
+          </div>
+          <div class="field"><label>Impressions</label><input id="a-impressions" type="number" placeholder="10000" /></div>
+          <div class="field"><label>Clicks</label><input id="a-clicks" type="number" placeholder="500" /></div>
+          <div class="field"><label>Conversions</label><input id="a-conversions" type="number" placeholder="20" /></div>
+          <div class="field"><label>Spend (₹)</label><input id="a-spend" type="number" step="0.01" placeholder="2500" /></div>
+          <div class="field"><label>ROAS</label><input id="a-roas" type="number" step="0.01" placeholder="3.5" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="createAnalytics()">＋ Add Record</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">📊 Analytics</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="filter-campaign" placeholder="Filter by campaignId…" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;padding:7px 12px;outline:none;font-family:var(--mono);width:220px" />
+          <button class="btn btn-ghost" onclick="loadAnalytics()">⟳ Refresh</button>
+        </div>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Campaign ID</th><th>Date</th><th>Platform</th><th>Impressions</th>
+              <th>Clicks</th><th>CTR</th><th>Spend</th><th>ROAS</th><th></th>
+            </tr></thead>
+            <tbody id="analytics-tbody"><tr><td colspan="9" class="empty">Click Refresh to load</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ── Config ───────────────────────────────────────────────────────────────
+const apiBase = () => document.getElementById('apiBase').value.replace(/\/$/, '');
+
+// ── Navigation ───────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('section-' + item.dataset.section).classList.add('active');
+  });
+});
+
+// ── Toast ────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.className = `show ${type}`;
+  t.innerHTML = (type === 'success' ? '✅' : '❌') + ' ' + msg;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ── API Helper ───────────────────────────────────────────────────────────
+async function api(method, path, body = null) {
+  const base = apiBase();
+  if (!base) { showToast('Set the API Base URL first', 'error'); return null; }
+  try {
+    const opts = {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+    };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(base + path, opts);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  } catch (e) {
+    showToast(e.message, 'error');
+    return null;
+  }
+}
+
+function fmt(n) { return Number(n).toLocaleString('en-IN'); }
+function trunc(s, l = 28) { return String(s || '').length > l ? String(s).slice(0, l) + '…' : s || '—'; }
+
+function statusBadge(s) {
+  const cls = { active:'badge-active', draft:'badge-draft', paused:'badge-paused',
+                completed:'badge-completed', archived:'badge-archived' };
+  return `<span class="badge ${cls[s] || 'badge-draft'}">${s}</span>`;
+}
+
+function setStats(id, items) {
+  document.getElementById(id).innerHTML = '';
+}
+
+// ── USERS ─────────────────────────────────────────────────────────────────
+async function loadUsers() {
+  const data = await api('GET', '/users');
+  if (!data) return;
+  const tbody = document.getElementById('users-tbody');
+  if (!data.items.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">No users found</td></tr>`;
+    return;
+  }
+  // Stats
+  const plans = {};
+  data.items.forEach(u => { plans[u.plan] = (plans[u.plan] || 0) + 1; });
+  const statsEl = document.getElementById('users-stats');
+  statsEl.innerHTML = `
+    <div class="stat-card"><div class="stat-label">TOTAL USERS</div><div class="stat-value">${data.count}</div></div>
+    <div class="stat-card"><div class="stat-label">FREE</div><div class="stat-value">${plans.free || 0}</div></div>
+    <div class="stat-card"><div class="stat-label">PRO</div><div class="stat-value">${plans.pro || 0}</div></div>
+    <div class="stat-card"><div class="stat-label">ENTERPRISE</div><div class="stat-value">${plans.enterprise || 0}</div></div>
+  `;
+
+  tbody.innerHTML = data.items.map(u => `
+    <tr>
+      <td title="${u.fullName}">${trunc(u.fullName)}</td>
+      <td title="${u.email}">${trunc(u.email, 30)}</td>
+      <td>${trunc(u.company)}</td>
+      <td><span class="badge badge-draft">${u.market}</span></td>
+      <td><span class="badge badge-active">${u.plan}</span></td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${(u.createdAt || '').slice(0,10)}</td>
+      <td><button class="btn btn-danger" onclick="deleteUser('${u.userId}')">Delete</button></td>
+    </tr>
+  `).join('');
+}
+
+async function createUser() {
+  const body = {
+    email:    document.getElementById('u-email').value.trim(),
+    fullName: document.getElementById('u-name').value.trim(),
+    company:  document.getElementById('u-company').value.trim(),
+    market:   document.getElementById('u-market').value,
+    plan:     document.getElementById('u-plan').value,
+  };
+  if (!body.email) return showToast('Email is required', 'error');
+  const data = await api('POST', '/users', body);
+  if (data) { showToast('User created!'); loadUsers(); }
+}
+
+async function deleteUser(userId) {
+  if (!confirm('Delete this user?')) return;
+  const data = await api('DELETE', `/users/${userId}`);
+  if (data) { showToast('User deleted'); loadUsers(); }
+}
+
+// ── CAMPAIGNS ─────────────────────────────────────────────────────────────
+async function loadCampaigns() {
+  const userId = document.getElementById('filter-userid').value.trim();
+  const path   = userId ? `/campaigns?userId=${encodeURIComponent(userId)}` : '/campaigns';
+  const data   = await api('GET', path);
+  if (!data) return;
+  const tbody  = document.getElementById('campaigns-tbody');
+  if (!data.items.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty">No campaigns found</td></tr>`;
+    return;
+  }
+  const statuses = {};
+  data.items.forEach(c => { statuses[c.status] = (statuses[c.status] || 0) + 1; });
+  document.getElementById('campaigns-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">TOTAL</div><div class="stat-value">${data.count}</div></div>
+    <div class="stat-card"><div class="stat-label">ACTIVE</div><div class="stat-value">${statuses.active || 0}</div></div>
+    <div class="stat-card"><div class="stat-label">DRAFT</div><div class="stat-value">${statuses.draft || 0}</div></div>
+    <div class="stat-card"><div class="stat-label">COMPLETED</div><div class="stat-value">${statuses.completed || 0}</div></div>
+  `;
+  tbody.innerHTML = data.items.map(c => `
+    <tr>
+      <td title="${c.name}">${trunc(c.name)}</td>
+      <td>${c.platform}</td>
+      <td>${trunc(c.goal, 20)}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td style="font-family:var(--mono)">₹${fmt(c.budget)}</td>
+      <td style="font-family:var(--mono);font-size:11px">${c.startDate || '—'}</td>
+      <td style="font-family:var(--mono);font-size:11px">${c.endDate || '—'}</td>
+      <td><button class="btn btn-danger" onclick="deleteCampaign('${c.userId}','${c.campaignId}')">Delete</button></td>
+    </tr>
+  `).join('');
+}
+
+async function createCampaign() {
+  const body = {
+    userId:      document.getElementById('c-userid').value.trim(),
+    name:        document.getElementById('c-name').value.trim(),
+    goal:        document.getElementById('c-goal').value,
+    platform:    document.getElementById('c-platform').value,
+    budget:      Number(document.getElementById('c-budget').value) || 0,
+    contentType: document.getElementById('c-content').value,
+    startDate:   document.getElementById('c-start').value,
+    endDate:     document.getElementById('c-end').value,
+    status:      'draft',
+  };
+  if (!body.userId) return showToast('User ID is required', 'error');
+  const data = await api('POST', '/campaigns', body);
+  if (data) { showToast('Campaign created!'); loadCampaigns(); }
+}
+
+async function deleteCampaign(userId, campaignId) {
+  if (!confirm('Delete this campaign?')) return;
+  const data = await api('DELETE', `/campaigns/${userId}/${campaignId}`);
+  if (data) { showToast('Campaign deleted'); loadCampaigns(); }
+}
+
+// ── TRENDS ────────────────────────────────────────────────────────────────
+async function loadTrends() {
+  const market = document.getElementById('filter-market').value;
+  const path   = market ? `/trends?market=${market}` : '/trends';
+  const data   = await api('GET', path);
+  if (!data) return;
+  const tbody  = document.getElementById('trends-tbody');
+  if (!data.items.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty">No trends found</td></tr>`;
+    return;
+  }
+  const avgScore = (data.items.reduce((s, t) => s + Number(t.alignmentScore), 0) / data.count).toFixed(1);
+  document.getElementById('trends-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">TOTAL TRENDS</div><div class="stat-value">${data.count}</div></div>
+    <div class="stat-card"><div class="stat-label">AVG SCORE</div><div class="stat-value">${avgScore}</div></div>
+    <div class="stat-card"><div class="stat-label">TOTAL REACH</div><div class="stat-value">${fmt(data.items.reduce((s,t)=>s+Number(t.reach),0))}</div></div>
+  `;
+  tbody.innerHTML = data.items.map(t => `
+    <tr>
+      <td title="${t.name}">${trunc(t.name)}</td>
+      <td><span class="badge badge-draft">${t.market}</span></td>
+      <td>${trunc(t.category, 22)}</td>
+      <td>${t.platform}</td>
+      <td style="font-family:var(--mono)">${Number(t.alignmentScore).toFixed(1)}</td>
+      <td style="font-family:var(--mono)">${fmt(t.reach)}</td>
+      <td style="font-family:var(--mono)">${Number(t.engagementRate).toFixed(2)}%</td>
+      <td><button class="btn btn-danger" onclick="deleteTrend('${t.market}','${t.trendId}')">Delete</button></td>
+    </tr>
+  `).join('');
+}
+
+async function createTrend() {
+  const body = {
+    market:         document.getElementById('t-market').value,
+    name:           document.getElementById('t-name').value.trim(),
+    category:       document.getElementById('t-category').value,
+    platform:       document.getElementById('t-platform').value,
+    alignmentScore: Number(document.getElementById('t-score').value) || 50,
+    reach:          Number(document.getElementById('t-reach').value) || 0,
+    engagementRate: Number(document.getElementById('t-engagement').value) || 0,
+    peakDate:       document.getElementById('t-peakdate').value,
+  };
+  const data = await api('POST', '/trends', body);
+  if (data) { showToast('Trend added!'); loadTrends(); }
+}
+
+async function deleteTrend(market, trendId) {
+  if (!confirm('Delete this trend?')) return;
+  const data = await api('DELETE', `/trends/${market}/${trendId}`);
+  if (data) { showToast('Trend deleted'); loadTrends(); }
+}
+
+// ── INFLUENCERS ───────────────────────────────────────────────────────────
+async function loadInfluencers() {
+  const market = document.getElementById('filter-inf-market').value;
+  const path   = market ? `/influencers?market=${market}` : '/influencers';
+  const data   = await api('GET', path);
+  if (!data) return;
+  const tbody  = document.getElementById('influencers-tbody');
+  if (!data.items.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty">No influencers found</td></tr>`;
+    return;
+  }
+  const avgCost = (data.items.reduce((s,i)=>s+Number(i.cost),0)/data.count).toFixed(0);
+  document.getElementById('influencers-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">TOTAL</div><div class="stat-value">${data.count}</div></div>
+    <div class="stat-card"><div class="stat-label">AVG COST</div><div class="stat-value">₹${fmt(avgCost)}</div></div>
+    <div class="stat-card"><div class="stat-label">TOTAL FOLLOWERS</div><div class="stat-value">${fmt(data.items.reduce((s,i)=>s+Number(i.followers),0))}</div></div>
+  `;
+  tbody.innerHTML = data.items.map(i => `
+    <tr>
+      <td style="font-family:var(--mono);color:var(--accent)">${i.handle || '—'}</td>
+      <td>${trunc(i.fullName)}</td>
+      <td><span class="badge badge-draft">${i.market}</span></td>
+      <td>${i.niche}</td>
+      <td>${i.platform}</td>
+      <td style="font-family:var(--mono)">${fmt(i.followers)}</td>
+      <td style="font-family:var(--mono)">₹${fmt(i.cost)}</td>
+      <td><button class="btn btn-danger" onclick="deleteInfluencer('${i.market}','${i.influencerId}')">Delete</button></td>
+    </tr>
+  `).join('');
+}
+
+async function createInfluencer() {
+  const body = {
+    market:       document.getElementById('i-market').value,
+    handle:       document.getElementById('i-handle').value.trim(),
+    fullName:     document.getElementById('i-name').value.trim(),
+    niche:        document.getElementById('i-niche').value,
+    platform:     document.getElementById('i-platform').value,
+    followers:    Number(document.getElementById('i-followers').value) || 0,
+    cost:         Number(document.getElementById('i-cost').value) || 0,
+    contactEmail: document.getElementById('i-email').value.trim(),
+  };
+  const data = await api('POST', '/influencers', body);
+  if (data) { showToast('Influencer added!'); loadInfluencers(); }
+}
+
+async function deleteInfluencer(market, influencerId) {
+  if (!confirm('Delete this influencer?')) return;
+  const data = await api('DELETE', `/influencers/${market}/${influencerId}`);
+  if (data) { showToast('Influencer deleted'); loadInfluencers(); }
+}
+
+// ── ANALYTICS ─────────────────────────────────────────────────────────────
+async function loadAnalytics() {
+  const campaignId = document.getElementById('filter-campaign').value.trim();
+  const path = campaignId ? `/analytics?campaignId=${encodeURIComponent(campaignId)}` : '/analytics';
+  const data = await api('GET', path);
+  if (!data) return;
+  const tbody = document.getElementById('analytics-tbody');
+  if (!data.items.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">No analytics records found</td></tr>`;
+    return;
+  }
+  const totImp  = data.items.reduce((s,a)=>s+Number(a.impressions),0);
+  const totSpend= data.items.reduce((s,a)=>s+Number(a.spend),0).toFixed(2);
+  const avgRoas = (data.items.reduce((s,a)=>s+Number(a.roas),0)/data.count).toFixed(2);
+  document.getElementById('analytics-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">RECORDS</div><div class="stat-value">${data.count}</div></div>
+    <div class="stat-card"><div class="stat-label">TOTAL IMPRESSIONS</div><div class="stat-value">${fmt(totImp)}</div></div>
+    <div class="stat-card"><div class="stat-label">TOTAL SPEND</div><div class="stat-value">₹${fmt(totSpend)}</div></div>
+    <div class="stat-card"><div class="stat-label">AVG ROAS</div><div class="stat-value">${avgRoas}x</div></div>
+  `;
+  tbody.innerHTML = data.items.map(a => `
+    <tr>
+      <td style="font-family:var(--mono);font-size:11px" title="${a.campaignId}">${trunc(a.campaignId, 16)}</td>
+      <td style="font-family:var(--mono)">${a.date}</td>
+      <td>${a.platform}</td>
+      <td style="font-family:var(--mono)">${fmt(a.impressions)}</td>
+      <td style="font-family:var(--mono)">${fmt(a.clicks)}</td>
+      <td style="font-family:var(--mono)">${Number(a.ctr).toFixed(2)}%</td>
+      <td style="font-family:var(--mono)">₹${fmt(a.spend)}</td>
+      <td style="font-family:var(--mono)">${Number(a.roas).toFixed(2)}x</td>
+      <td><button class="btn btn-danger" onclick="deleteAnalytics('${a.campaignId}','${a.date}')">Delete</button></td>
+    </tr>
+  `).join('');
+}
+
+async function createAnalytics() {
+  const body = {
+    campaignId:  document.getElementById('a-campaign').value.trim(),
+    date:        document.getElementById('a-date').value,
+    platform:    document.getElementById('a-platform').value,
+    impressions: Number(document.getElementById('a-impressions').value) || 0,
+    clicks:      Number(document.getElementById('a-clicks').value) || 0,
+    conversions: Number(document.getElementById('a-conversions').value) || 0,
+    spend:       Number(document.getElementById('a-spend').value) || 0,
+    roas:        Number(document.getElementById('a-roas').value) || 0,
+  };
+  if (!body.campaignId || !body.date) return showToast('Campaign ID and Date required', 'error');
+  const data = await api('POST', '/analytics', body);
+  if (data) { showToast('Analytics record created!'); loadAnalytics(); }
+}
+
+async function deleteAnalytics(campaignId, date) {
+  if (!confirm('Delete this record?')) return;
+  const data = await api('DELETE', `/analytics/${encodeURIComponent(campaignId)}/${date}`);
+  if (data) { showToast('Record deleted'); loadAnalytics(); }
+}
+</script>
+</body>
+</html>

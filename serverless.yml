@@ -1,0 +1,208 @@
+# ─────────────────────────────────────────────────────────────
+# Virale — Serverless Framework Configuration
+# Deploys 6 Lambda functions + auto-creates API Gateway
+# Usage:  npm i -g serverless && sls deploy
+# ─────────────────────────────────────────────────────────────
+
+service: virale
+
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: python3.12
+  region: ap-south-1
+  stage: ${opt:stage, 'dev'}
+  memorySize: 256
+  timeout: 30
+  architecture: arm64                     # Graviton2 — cheaper + faster
+
+  environment:
+    REGION: ${self:provider.region}
+    USERS_TABLE: virale-users
+    CAMPAIGNS_TABLE: virale-campaigns
+    TRENDS_TABLE: virale-trends
+    INFLUENCERS_TABLE: virale-influencers
+    ANALYTICS_TABLE: virale-analytics
+    BEDROCK_REGION: ${self:provider.region}
+    BEDROCK_MODEL_ID: anthropic.claude-3-5-sonnet-20240620-v1:0
+    COGNITO_USER_POOL_ID: ${env:COGNITO_USER_POOL_ID, 'PLACEHOLDER'}
+    COGNITO_CLIENT_ID: ${env:COGNITO_CLIENT_ID, 'PLACEHOLDER'}
+
+  httpApi:
+    cors: true                            # auto CORS on all routes
+
+  iam:
+    role:
+      statements:
+        # DynamoDB — full access to virale-* tables
+        - Effect: Allow
+          Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+            - dynamodb:Query
+            - dynamodb:Scan
+            - dynamodb:BatchWriteItem
+          Resource:
+            - arn:aws:dynamodb:${self:provider.region}:*:table/virale-*
+            - arn:aws:dynamodb:${self:provider.region}:*:table/virale-*/index/*
+        # Bedrock — invoke models
+        - Effect: Allow
+          Action:
+            - bedrock:InvokeModel
+          Resource: "*"
+        # Cognito — user management
+        - Effect: Allow
+          Action:
+            - cognito-idp:AdminConfirmSignUp
+            - cognito-idp:AdminGetUser
+            - cognito-idp:InitiateAuth
+            - cognito-idp:SignUp
+            - cognito-idp:GlobalSignOut
+          Resource: "*"
+
+# ─────────────────────────────────────────────────────────────
+# Packaging — include shared/ in every function
+# ─────────────────────────────────────────────────────────────
+package:
+  individually: true
+  patterns:
+    - "!**"                                # exclude everything by default
+
+# ─────────────────────────────────────────────────────────────
+# Lambda Functions
+# ─────────────────────────────────────────────────────────────
+functions:
+
+  # ── 1. Auth ─────────────────────────────────────────────────
+  auth:
+    handler: lambda/virale_auth/handler.lambda_handler
+    package:
+      patterns:
+        - lambda/virale_auth/**
+        - lambda/shared/**
+    events:
+      - httpApi:
+          path: /auth/login
+          method: POST
+      - httpApi:
+          path: /auth/signup
+          method: POST
+      - httpApi:
+          path: /auth/logout
+          method: POST
+      - httpApi:
+          path: /auth/refresh
+          method: POST
+      - httpApi:
+          path: /auth/me
+          method: GET
+
+  # ── 2. Campaigns ────────────────────────────────────────────
+  campaigns:
+    handler: lambda/virale_campaigns/handler.lambda_handler
+    package:
+      patterns:
+        - lambda/virale_campaigns/**
+        - lambda/shared/**
+    events:
+      - httpApi:
+          path: /campaigns
+          method: GET
+      - httpApi:
+          path: /campaigns
+          method: POST
+      - httpApi:
+          path: /campaigns/{id}
+          method: GET
+      - httpApi:
+          path: /campaigns/{id}
+          method: PUT
+      - httpApi:
+          path: /campaigns/{id}
+          method: DELETE
+      - httpApi:
+          path: /campaigns/{id}/launch
+          method: POST
+      - httpApi:
+          path: /campaigns/{id}/pause
+          method: POST
+
+  # ── 3. Trends ───────────────────────────────────────────────
+  trends:
+    handler: lambda/virale_trends/handler.lambda_handler
+    package:
+      patterns:
+        - lambda/virale_trends/**
+        - lambda/shared/**
+    events:
+      - httpApi:
+          path: /trends
+          method: GET
+      - httpApi:
+          path: /trends/recommended
+          method: GET
+      - httpApi:
+          path: /trends/{id}
+          method: GET
+
+  # ── 4. Influencers ──────────────────────────────────────────
+  influencers:
+    handler: lambda/virale_influencers/handler.lambda_handler
+    package:
+      patterns:
+        - lambda/virale_influencers/**
+        - lambda/shared/**
+    events:
+      - httpApi:
+          path: /influencers
+          method: GET
+      - httpApi:
+          path: /influencers/recommended
+          method: GET
+      - httpApi:
+          path: /influencers/{id}
+          method: GET
+      - httpApi:
+          path: /influencers/compare
+          method: POST
+
+  # ── 5. Content (Bedrock AI) ─────────────────────────────────
+  content:
+    handler: lambda/virale_content/handler.lambda_handler
+    memorySize: 512                        # more memory for AI workloads
+    timeout: 60                            # Bedrock calls can be slow
+    package:
+      patterns:
+        - lambda/virale_content/**
+        - lambda/shared/**
+    events:
+      - httpApi:
+          path: /content/adapt
+          method: POST
+      - httpApi:
+          path: /content/hashtags
+          method: POST
+      - httpApi:
+          path: /content/alignment
+          method: POST
+
+  # ── 6. Analytics ────────────────────────────────────────────
+  analytics:
+    handler: lambda/virale_analytics/handler.lambda_handler
+    package:
+      patterns:
+        - lambda/virale_analytics/**
+        - lambda/shared/**
+    events:
+      - httpApi:
+          path: /analytics/dashboard
+          method: GET
+      - httpApi:
+          path: /analytics/campaign/{id}
+          method: GET
+      - httpApi:
+          path: /analytics/export
+          method: GET

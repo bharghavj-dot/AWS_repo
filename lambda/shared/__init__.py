@@ -1,0 +1,1 @@
+# Virale — Shared utilities package
